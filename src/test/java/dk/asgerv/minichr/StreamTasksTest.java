@@ -2,9 +2,12 @@ package dk.asgerv.minichr;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -65,5 +68,49 @@ class StreamTasksTest {
                 "B", 160,
                 "C", 680));
     }
-    
+
+    @Test
+    void twoLargestReceiversSortedByNumber() {
+        List<Map.Entry<String, Integer>> twoLargest = movements.stream()
+                .collect(
+                        Collectors.groupingBy(
+                                Movement::to,
+                                Collectors.summingInt(Movement::count)))
+                .entrySet()
+                .stream()
+                .sorted(Map.Entry.comparingByValue(Comparator.reverseOrder()))
+                .limit(2)
+                .toList();
+
+        assertThat(twoLargest).containsExactly(
+                Map.entry("C", 680),
+                Map.entry("B", 160));
+    }
+
+    @Test
+    void allHerdsInvolved() {
+        List<String> herds = movements.stream()
+                .flatMap(m -> Stream.of(m.from(), m.to()))
+                .distinct()
+                .toList();
+
+        assertThat(herds).containsExactlyInAnyOrder("A", "B", "C", "D");
+    }
+
+    @Test
+    void movementOver500() {
+        boolean anyOver500 = movements.stream()
+                .anyMatch(m -> m.count() > 500);
+
+        assertThat(anyOver500).isTrue();
+    }
+
+    @Test
+    void firstMovementToC() {
+        Optional<Movement> firstC = movements.stream()
+                .filter(m -> m.to().equals("C"))
+                .findFirst();
+
+        assertThat(firstC).contains(new Movement("A", "C", 80));
+    }
 }
